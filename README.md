@@ -6,7 +6,7 @@ A Go-based ProxyIP candidate checker for EdgeTunnel-style configurations.
 
 For each candidate, PRX Scanner:
 
-1. Resolves hostname inputs using DNS A/AAAA and TXT records (TXT values may contain comma-separated candidates).
+1. Resolves hostname inputs using Cloudflare DNS-over-HTTPS A, AAAA and TXT queries (TXT values may contain comma-separated candidates).
 2. Opens a TCP connection to the candidate IP and port.
 3. Performs a TLS handshake using the probe hostname as SNI and validates the certificate with Go's standard trusted-root and hostname checks.
 4. Sends an HTTP request to the IPv4 and IPv6 probe endpoints and validates the JSON exit IP.

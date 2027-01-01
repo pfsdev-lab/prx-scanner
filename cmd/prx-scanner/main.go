@@ -26,17 +26,25 @@ func main() {
 	inputs := flag.Args()
 	if *inputFile != "" {
 		file, err := os.Open(*inputFile)
-		if err != nil { fatal(err.Error()) }
+		if err != nil {
+			fatal(err.Error())
+		}
 		defer file.Close()
 		input := bufio.NewScanner(file)
 		input.Buffer(make([]byte, 4096), 1024*1024)
 		for input.Scan() {
 			line := strings.TrimSpace(input.Text())
-			if line != "" && !strings.HasPrefix(line, "#") { inputs = append(inputs, line) }
+			if line != "" && !strings.HasPrefix(line, "#") {
+				inputs = append(inputs, line)
+			}
 		}
-		if err := input.Err(); err != nil { fatal(err.Error()) }
+		if err := input.Err(); err != nil {
+			fatal(err.Error())
+		}
 	}
-	if len(inputs) == 0 { fatal("provide targets as arguments or use -input FILE") }
+	if len(inputs) == 0 {
+		fatal("provide targets as arguments or use -input FILE")
+	}
 
 	ctx := context.Background()
 	jobs := make(chan scanner.Target)
@@ -49,7 +57,9 @@ func main() {
 		workers.Add(1)
 		go func() {
 			defer workers.Done()
-			for target := range jobs { results <- scanner.Check(ctx, target, cfg) }
+			for target := range jobs {
+				results <- scanner.Check(ctx, target, cfg)
+			}
 		}()
 	}
 	go func() {
@@ -57,20 +67,31 @@ func main() {
 		seen := make(map[string]bool)
 		for _, raw := range inputs {
 			resolveCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-			targets, err := scanner.Resolve(resolveCtx, raw, nil)
+			targets, err := scanner.Resolve(resolveCtx, raw, scanner.DefaultDOHEndpoint)
 			cancel()
-			if err != nil { fmt.Fprintf(os.Stderr, "resolve %q: %v\n", raw, err); continue }
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "resolve %q: %v\n", raw, err)
+				continue
+			}
 			for _, target := range targets {
 				key := strings.ToLower(target.Address())
-				if !seen[key] { seen[key] = true; jobs <- target }
+				if !seen[key] {
+					seen[key] = true
+					jobs <- target
+				}
 			}
 		}
 	}()
-	go func() { workers.Wait(); close(results) }()
+	go func() {
+		workers.Wait()
+		close(results)
+	}()
 
 	encoder := json.NewEncoder(os.Stdout)
 	for result := range results {
-		if err := encoder.Encode(result); err != nil { fatal(err.Error()) }
+		if err := encoder.Encode(result); err != nil {
+			fatal(err.Error())
+		}
 	}
 }
 
